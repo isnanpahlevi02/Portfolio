@@ -1,8 +1,17 @@
-import { Prisma, PrismaClient } from '@prisma/client';
+import { PrismaClient } from '@prisma/client';
 
 const prisma = new PrismaClient();
 
 const date = (value: string) => new Date(`${value}T00:00:00.000Z`);
+
+function isPrismaErrorCode(error: unknown, code: string) {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    (error as { code?: unknown }).code === code
+  );
+}
 
 async function main() {
   await prisma.contactMessage.deleteMany();
@@ -205,10 +214,7 @@ main()
     await prisma.$disconnect();
   })
   .catch(async (error) => {
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === 'P2021'
-    ) {
+    if (isPrismaErrorCode(error, 'P2021')) {
       console.error(
         'Database tables are missing. Run `npm run prisma:migrate` before `npm run prisma:seed`.',
       );
