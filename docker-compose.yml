@@ -1,56 +1,52 @@
 services:
-  database:
+  postgres:
     image: postgres:16-alpine
-    ports:
-      - "5432:5432"
+    container_name: devportfolio-postgres
+    restart: unless-stopped
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: dev_portfolio_cms
+      POSTGRES_DB: portfolio_db
+      POSTGRES_USER: portfolio_user
+      POSTGRES_PASSWORD: ee3b8a4d231a0544c7dc70273aea1bf6363155f2a5e25350470665d20f022fae
     volumes:
       - postgres_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d dev_portfolio_cms"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-
-  frontend:
-    build:
-      context: ./frontend
-      dockerfile: Dockerfile
-    command: npm run dev
-    ports:
-      - "3000:3000"
-    environment:
-      NEXT_PUBLIC_API_URL: http://localhost:3001
-      WATCHPACK_POLLING: "true"
-    volumes:
-      - ./frontend:/app
-      - frontend_node_modules:/app/node_modules
-    depends_on:
-      - backend
+    networks:
+      - devportfolio_network
 
   backend:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    command: npm run start:dev
+    container_name: devportfolio-backend
+    restart: unless-stopped
+    env_file:
+      - ./backend/.env
     ports:
       - "3001:3001"
-    environment:
-      FRONTEND_URL: http://localhost:3000
-      DATABASE_URL: postgresql://postgres:postgres@database:5432/dev_portfolio_cms?schema=public
-      JWT_SECRET: dev-secret
-      JWT_EXPIRES_IN: 1d
     depends_on:
-      database:
-        condition: service_healthy
-    volumes:
-      - ./backend:/app
-      - backend_node_modules:/app/node_modules
+      - postgres
+    networks:
+      - devportfolio_network
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: http://167.254.240.152:3001
+    container_name: devportfolio-frontend
+    restart: unless-stopped
+    env_file:
+      - ./frontend/.env.production
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+    networks:
+      - devportfolio_network
 
 volumes:
-  frontend_node_modules:
-  backend_node_modules:
   postgres_data:
+
+networks:
+  devportfolio_network:
+    driver: bridge
