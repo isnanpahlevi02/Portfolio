@@ -9,4 +9,4 @@ COPY . .
 
 EXPOSE 3001
 
-CMD ["npm", "run", "start:dev"]
+CMD ["sh", "-c", "npm run prisma:generate && npm run start:dev"]

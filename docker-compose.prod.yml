@@ -31,6 +31,7 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-portfolio}:${POSTGRES_PASSWORD:-change-this-password}@database:5432/${POSTGRES_DB:-portfolio_cms}?schema=public
       JWT_SECRET: ${JWT_SECRET}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-1d}
+    command: sh -c "npm run prisma:generate && npm run prisma:migrate:deploy && npm run start:prod"
     depends_on:
       database:
         condition: service_healthy

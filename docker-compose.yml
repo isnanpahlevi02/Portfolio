@@ -9,34 +9,44 @@ services:
       POSTGRES_PASSWORD: ee3b8a4d231a0544c7dc70273aea1bf6363155f2a5e25350470665d20f022fae
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U portfolio_user -d portfolio_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
     networks:
       - devportfolio_network
 
   backend:
     build:
       context: ./backend
-      dockerfile: Dockerfile
+      dockerfile: Dockerfile.prod
     container_name: devportfolio-backend
     restart: unless-stopped
-    env_file:
-      - ./backend/.env
+    environment:
+      PORT: 3001
+      FRONTEND_URL: ${FRONTEND_URL:-http://167.254.240.152:3000}
+      DATABASE_URL: postgresql://portfolio_user:ee3b8a4d231a0544c7dc70273aea1bf6363155f2a5e25350470665d20f022fae@postgres:5432/portfolio_db?schema=public
+      JWT_SECRET: ${JWT_SECRET:-change-this-long-random-secret}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-1d}
     ports:
       - "3001:3001"
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
     networks:
       - devportfolio_network
 
   frontend:
     build:
       context: ./frontend
-      dockerfile: Dockerfile
+      dockerfile: Dockerfile.prod
       args:
         NEXT_PUBLIC_API_URL: http://167.254.240.152:3001
     container_name: devportfolio-frontend
     restart: unless-stopped
-    env_file:
-      - ./frontend/.env.production
+    environment:
+      NEXT_PUBLIC_API_URL: http://167.254.240.152:3001
     ports:
       - "3000:3000"
     depends_on:
